@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guess the Engagement</title>
+<meta name="description" content="Two posts. One went viral. Can you tell which? A daily game that teaches you how social feeds rank posts.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f6f3ee;
+  --surface: #ffffff;
+  --surface-2: #efebe4;
+  --text: #1c1a17;
+  --muted: #6b655c;
+  --border: #e2ddd4;
+  --accent: #ff6a3d;
+  --accent-ink: #ffffff;
+  --win: #1f9d6b;
+  --win-bg: #e3f5ec;
+  --lose: #d6453d;
+  --lose-bg: #fbe7e5;
+  --shadow: 0 1px 2px rgba(0,0,0,.04), 0 6px 20px rgba(0,0,0,.06);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121110;
+    --surface: #1c1b19;
+    --surface-2: #262421;
+    --text: #f2eee8;
+    --muted: #a39d93;
+    --border: #322f2b;
+    --accent: #ff7a50;
+    --accent-ink: #1a0d07;
+    --win: #3fcf8e;
+    --win-bg: #15352a;
+    --lose: #ff6b62;
+    --lose-bg: #3a1c1a;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121110; --surface: #1c1b19; --surface-2: #262421; --text: #f2eee8; --muted: #a39d93;
+  --border: #322f2b; --accent: #ff7a50; --accent-ink: #1a0d07; --win: #3fcf8e; --win-bg: #15352a;
+  --lose: #ff6b62; --lose-bg: #3a1c1a; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.5 Inter, system-ui, -apple-system, sans-serif;
+  min-height: 100vh;
+}
+.wrap { max-width: 960px; margin: 0 auto; padding: 20px 16px 48px; }
+header.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+.logo { font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 20px; letter-spacing: -.02em; display: flex; align-items: center; gap: 8px; }
+.logo .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); box-shadow: 14px 0 0 var(--text); margin-right: 14px; }
+.hud { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.chip { background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 4px 12px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+.chip b { color: var(--text); }
+
+/* Intro */
+.hero { text-align: center; padding: 40px 0 24px; }
+.hero h1 { font-family: "Space Grotesk", sans-serif; font-size: clamp(34px, 7vw, 60px); line-height: 1.02; letter-spacing: -.035em; margin: 0 0 14px; }
+.hero h1 span { color: var(--accent); }
+.hero p { color: var(--muted); font-size: 17px; max-width: 520px; margin: 0 auto 28px; }
+.btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+button { font: inherit; cursor: pointer; }
+.btn { border: 0; border-radius: 12px; padding: 13px 22px; font-weight: 600; font-size: 15px; transition: transform .12s ease, opacity .12s; }
+.btn:active { transform: scale(.97); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); }
+.btn.ghost { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+.btn:disabled { opacity: .5; cursor: default; }
+.how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 40px; }
+.how div { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; font-size: 14px; color: var(--muted); }
+.how b { display: block; color: var(--text); font-family: "Space Grotesk", sans-serif; font-size: 16px; margin-bottom: 4px; }
+
+/* Round */
+.prompt { text-align: center; margin: 4px 0 18px; }
+.prompt h2 { font-family: "Space Grotesk", sans-serif; font-size: clamp(20px, 4vw, 26px); letter-spacing: -.02em; margin: 0; }
+.prompt p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+.progress { height: 4px; background: var(--surface-2); border-radius: 4px; overflow: hidden; margin-bottom: 18px; }
+.progress i { display: block; height: 100%; background: var(--accent); transition: width .3s ease; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+.vs { display: none; }
+.post {
+  position: relative; text-align: left; width: 100%;
+  background: var(--surface); color: var(--text);
+  border: 2px solid var(--border); border-radius: 18px;
+  padding: 16px; box-shadow: var(--shadow);
+  transition: border-color .15s, transform .15s;
+}
+.post.pickable:hover { border-color: var(--accent); transform: translateY(-2px); }
+.post.pickable:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.post .key { position: absolute; top: 12px; right: 12px; font-size: 11px; color: var(--muted); border: 1px solid var(--border); border-radius: 6px; padding: 0 6px; }
+.author { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.avatar { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; color: #fff; font-size: 15px; flex: none; }
+.author .name { font-weight: 600; line-height: 1.2; }
+.author .handle { color: var(--muted); font-size: 13px; }
+.body { white-space: pre-line; word-wrap: break-word; }
+.media { margin-top: 12px; border-radius: 14px; overflow: hidden; border: 1px solid var(--border); }
+.media.video, .media.image { aspect-ratio: 16/9; display: grid; place-items: center; text-align: center; padding: 16px; color: #fff; font-size: 13px; position: relative; }
+.media.video { background: linear-gradient(135deg, #2b2f48, #5b3a6e 60%, #c1543a); }
+.media.image { background: linear-gradient(135deg, #2f5d50, #3f7c88 55%, #d9a441); }
+.media .play { width: 46px; height: 46px; border-radius: 50%; background: rgba(255,255,255,.92); display: grid; place-items: center; margin: 0 auto 8px; }
+.media .play::after { content: ""; border-left: 14px solid #222; border-top: 9px solid transparent; border-bottom: 9px solid transparent; margin-left: 4px; }
+.media .dur { position: absolute; left: 10px; bottom: 10px; background: rgba(0,0,0,.6); border-radius: 6px; padding: 1px 7px; font-size: 12px; }
+.media .cap { max-width: 85%; opacity: .95; }
+.media.link { display: block; background: var(--surface-2); padding: 12px 14px; font-size: 13px; }
+.media.link .dom { color: var(--muted); }
+.media.link .ttl { font-weight: 600; }
+.media.poll { padding: 10px; background: var(--surface); display: grid; gap: 6px; }
+.media.poll span { border: 1px solid var(--border); border-radius: 10px; padding: 7px 12px; font-size: 14px; color: var(--accent); font-weight: 600; }
+.note { margin-top: 10px; font-size: 12px; color: var(--muted); background: var(--surface-2); border-radius: 8px; padding: 5px 10px; display: inline-block; }
+
+.stats { display: none; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.revealed .stats { display: block; }
+.statrow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; font-size: 12px; color: var(--muted); }
+.statrow div b { display: block; font-size: 16px; color: var(--text); font-variant-numeric: tabular-nums; }
+.eng { margin-top: 10px; }
+.eng .lbl { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+.eng .lbl b { color: var(--text); font-variant-numeric: tabular-nums; }
+.bar { height: 8px; background: var(--surface-2); border-radius: 6px; overflow: hidden; margin-top: 4px; }
+.bar i { display: block; height: 100%; width: 0; background: var(--muted); border-radius: 6px; transition: width .9s cubic-bezier(.2,.8,.2,1); }
+.post.winner { border-color: var(--win); }
+.post.winner .bar i { background: var(--win); }
+.badge { position: absolute; top: -12px; left: 16px; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 3px 10px; display: none; }
+.post.winner .badge.w { display: inline-block; background: var(--win); color: #fff; }
+.post.picked.wrong { border-color: var(--lose); }
+.post.picked.wrong .badge.p { display: inline-block; background: var(--lose); color: #fff; }
+
+.lesson { margin-top: 18px; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 18px; box-shadow: var(--shadow); display: none; }
+.lesson.show { display: block; animation: rise .3s ease; }
+.lesson .verdict { font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 20px; margin: 0 0 2px; }
+.lesson .verdict.ok { color: var(--win); }
+.lesson .verdict.no { color: var(--lose); }
+.lesson .tag { display: inline-block; font-size: 12px; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: .06em; margin: 6px 0 4px; }
+.lesson p { margin: 0 0 14px; }
+.lesson .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.lesson .hint { color: var(--muted); font-size: 13px; }
+
+/* End */
+.end { text-align: center; padding: 24px 0; }
+.end .big { font-family: "Space Grotesk", sans-serif; font-size: clamp(56px, 14vw, 96px); font-weight: 700; letter-spacing: -.05em; line-height: 1; }
+.end .big small { font-size: .4em; color: var(--muted); }
+.end .rank { font-family: "Space Grotesk", sans-serif; font-size: 22px; margin: 8px 0 4px; }
+.end .sub { color: var(--muted); margin: 0 0 18px; }
+.grid { font-size: 26px; letter-spacing: 4px; margin: 0 0 22px; }
+.lessons { text-align: left; max-width: 560px; margin: 28px auto 0; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 18px 20px; }
+.lessons h3 { margin: 0 0 8px; font-family: "Space Grotesk", sans-serif; }
+.lessons ul { margin: 0; padding-left: 18px; color: var(--muted); }
+.lessons li { margin: 4px 0; }
+.lessons li b { color: var(--text); }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); background: var(--text); color: var(--bg); padding: 10px 18px; border-radius: 10px; font-weight: 600; opacity: 0; transition: .25s; pointer-events: none; }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+footer { margin-top: 40px; text-align: center; color: var(--muted); font-size: 12px; }
+footer a { color: inherit; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+@media (max-width: 680px) {
+  .pair { grid-template-columns: 1fr; gap: 10px; }
+  .vs { display: block; text-align: center; font-family: "Space Grotesk", sans-serif; color: var(--muted); font-weight: 700; margin: -2px 0; }
+  .how { grid-template-columns: 1fr; }
+  .post .key, .lesson .row .hint { display: none; }
+  .lesson .row { justify-content: flex-end; }
+  header.top { flex-wrap: wrap; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="logo"><span class="dot"></span>Guess the Engagement</div>
+    <div class="hud" id="hud"></div>
+  </header>
+  <main id="app"></main>
+  <footer>
+    All posts and accounts are fictional. Engagement numbers are illustrative, based on publicly discussed ranking signals.
+    <span id="credit"></span>
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ---- Config: put your X handle here (without @) to show a credit + include it in shares ----
+const CREATOR_HANDLE = "";
+const ROUNDS = 10;
+const LAUNCH_DATE = "2026-12-01";
+
+// ---- Post pairs ----
+// m (media): {type:'video'|'image'|'link'|'poll', ...}. win: which post had more engagement.
+const PAIRS = [
+  { tag: "Show, don't tell", win: "a",
+    a: { n: "Mira Okafor", h: "mirabuilds", t: "I built a tool that turns your messy notes into a clean weekly plan.\n\nTook me 3 weekends. Here it is working 👇", m: { type: "video", dur: "0:22", cap: "Messy notes → weekly plan, in real time" }, v: 184000, l: 2900, r: 410, re: 260 },
+    b: { n: "Dev Sharma", h: "devships", t: "I built a tool that turns your messy notes into a clean weekly plan. It uses AI to categorize tasks, estimate effort and schedule them across your week. Took me 3 weekends. Feedback welcome!", v: 6100, l: 48, r: 3, re: 11 },
+    why: "A 20-second demo shows the value instantly and keeps people watching, and watch time counts. The text-only version asks readers to imagine it." },
+  { tag: "Link placement", win: "b",
+    a: { n: "Leo Park", h: "leoparkdev", t: "Just launched my habit tracker 🎉 try it here:", m: { type: "link", dom: "streakly.app", ttl: "Streakly: build habits that stick" }, v: 3200, l: 21, r: 2, re: 4 },
+    b: { n: "Ana Ruiz", h: "anaruizmakes", t: "Just launched my habit tracker 🎉\n\nIt's the only one that gets meaner the longer you skip.\n\nLink in the replies 👇", m: { type: "image", cap: "Screenshot: “Day 3 skipped. Bold choice.”" }, v: 41000, l: 690, r: 58, re: 120 },
+    why: "Posts that send people off the platform tend to get less distribution. Put the link in the first reply and give the main post its own reason to engage." },
+  { tag: "The first line", win: "b",
+    a: { n: "Quanta Labs", h: "quantalabs_hq", t: "Excited to announce that after months of hard work, our team is thrilled to share the launch of our new productivity platform! 🚀🙏", v: 2100, l: 14, r: 1, re: 2 },
+    b: { n: "Sam Whitley", h: "samwhit", t: "I quit my job 4 months ago with $3,100 saved.\n\nToday my app made its first $1,000 month.\n\nHere's everything I'd do differently:", v: 312000, l: 5400, r: 690, re: 410 },
+    why: "The first line decides whether anyone keeps reading. Stakes, numbers and a promise beat corporate announcement phrasing." },
+  { tag: "Invite replies", win: "a",
+    a: { n: "Priya Nair", h: "priyabuilds", t: "What's one tool you'd pay for that doesn't exist yet?\n\nI'll build the most-requested one this month and send it to you free.", v: 96000, l: 820, r: 64, re: 1340 },
+    b: { n: "Tom Becker", h: "tombeckercodes", t: "Here are the tools I use daily as a developer: VS Code, Figma, Notion, Linear, Raycast.", v: 8900, l: 95, r: 6, re: 18 },
+    why: "Replies are weighted far more than likes, and a question with a real payoff gets lots of them." },
+  { tag: "Engagement bait backfires", win: "b",
+    a: { n: "Code Hype", h: "codehype247", t: "LIKE if you're a developer 💻\nREPOST if you code at night 🌙\nFOLLOW for more 🔥🔥🔥", v: 7400, l: 61, r: 9, re: 5 },
+    b: { n: "Jules Moreau", h: "julesdebugs", t: "The bug that cost me 3 days was a single missing `await`.\n\nWhat's the smallest bug that's cost you the most time?", v: 128000, l: 1900, r: 140, re: 870 },
+    why: "Obvious bait tends to collect “show less” clicks and mutes, which count heavily against a post. A relatable story plus a genuine question earns real replies." },
+  { tag: "Attention beats brevity", win: "b",
+    a: { n: "Kai Tanaka", h: "kaitanaka", t: "Shipping is hard.", v: 4100, l: 38, r: 1, re: 3 },
+    b: { n: "Nora Lind", h: "noralind", t: "Last year I shipped 11 projects. 10 got zero users.\n\nThe 11th was a joke: a website that rates your excuses for skipping the gym.\n\nIt hit 200k visitors in a week.\n\nThe lesson wasn't “build jokes.” It was that I finally built something people wanted to show their friends.", v: 221000, l: 3800, r: 520, re: 190 },
+    why: "Short isn't always better. A story that holds attention keeps people on the post, and time spent reading is a positive signal." },
+  { tag: "Hashtag spam", win: "b",
+    a: { n: "Rohan Mehta", h: "rohan_dev", t: "Built a tiny CSS animation library this weekend #webdev #javascript #coding #100DaysOfCode #developer #programming #tech #AI #buildinpublic #css", m: { type: "image", cap: "Screenshot of a README" }, v: 2600, l: 19, r: 2, re: 1 },
+    b: { n: "Ivy Chen", h: "ivychencss", t: "Built a tiny CSS animation library this weekend.\n\n1.2kb. Zero dependencies. Every animation is one class name.", m: { type: "video", dur: "0:15", cap: "12 animations, each triggered by one class" }, v: 54000, l: 940, r: 130, re: 47 },
+    why: "A wall of hashtags looks like spam and adds nothing. A clean post with specific numbers and a demo does the work." },
+  { tag: "Specific beats vague", win: "b",
+    a: { n: "Ben Adler", h: "benadler", t: "My side project is growing really well! Grateful for everyone's support 🙏", v: 3900, l: 41, r: 0, re: 6 },
+    b: { n: "Fatima Zahra", h: "fzbuilds", t: "My side project, week by week:\n\nWeek 1: 12 users\nWeek 4: 340 users\nWeek 8: 2,910 users\nWeek 12: 11,400 users\n\nOne change caused the jump at week 4. Thread 🧵", v: 167000, l: 2600, r: 380, re: 150 },
+    why: "Concrete numbers are believable and make people want the story. Vague gratitude gives readers nothing to react to." },
+  { tag: "Build in public", win: "b",
+    a: { n: "Stealth Studio", h: "stealthstudio_", t: "Something big coming soon 👀 stay tuned", v: 1800, l: 12, r: 0, re: 3 },
+    b: { n: "Theo Grant", h: "theomakesgames", t: "Day 23 of building a multiplayer drawing game.\n\nToday: fixed the bug where everyone's cursor turned into a potato.\n\nKeeping the potato as an easter egg.", m: { type: "video", dur: "0:12", cap: "Four players, four potato cursors" }, v: 38000, l: 610, r: 33, re: 88 },
+    why: "Teasers with nothing to see rarely travel. Regular progress posts with something to look at build an audience before you launch." },
+  { tag: "Mass tagging", win: "b",
+    a: { n: "Alex Romero", h: "alexromero_app", t: "Hey @bigfounder @techceo @vcfund @aiguru @devlegend check out my new app!! Would love your thoughts 🙏", v: 900, l: 3, r: 0, re: 1 },
+    b: { n: "Hana Ito", h: "hanaito", t: "I asked 50 founders what they hate most about invoicing.\n\n37 said the same thing.\n\nSo I built a fix:", m: { type: "video", dur: "0:19", cap: "Invoice created from a chat message" }, v: 72000, l: 1100, r: 140, re: 95 },
+    why: "Tagging people who don't know you reads as spam and can get you muted. A post worth sharing reaches big accounts on its own." },
+  { tag: "Before and after", win: "b",
+    a: { n: "Marco Silva", h: "marcosilva", t: "Redesigned my landing page. Much better now.", v: 3300, l: 22, r: 1, re: 7 },
+    b: { n: "Lena Vogel", h: "lenavogel", t: "Same product. Same traffic. New landing page.\n\nSignups: 1.8% → 6.4%\n\nBefore / after 👇", m: { type: "image", cap: "Before / after landing page, side by side" }, v: 143000, l: 2100, r: 310, re: 160 },
+    why: "Before/after visuals are easy to understand and worth saving. A result with numbers turns a redesign into a lesson." },
+  { tag: "Give value first", win: "b",
+    a: { n: "Prompt Pro", h: "promptpro_course", t: "Check out my new course on prompt engineering! 50% off this week only 🔥", m: { type: "link", dom: "promptpro.courses", ttl: "Master prompts in 30 days" }, v: 2400, l: 9, r: 1, re: 0 },
+    b: { n: "Owen Price", h: "owenprice", t: "7 prompts I use every day as a solo developer (copy them):\n\n1. “Explain this error like I'm tired”\n2. “Write the test first, then the code”\n3. “What would break if I changed this?”\n\nFull list below 👇", v: 189000, l: 3100, r: 870, re: 64 },
+    why: "Useful content gets bookmarked and reposted. A sales pitch with nothing given for free gets scrolled past." },
+  { tag: "Honest failure", win: "b",
+    a: { n: "Victor Hale", h: "victorhale", t: "Humbled to share that I've been featured in yet another top 10 list. Not sure how I keep getting so lucky 😅", v: 5200, l: 44, r: 0, re: 9 },
+    b: { n: "Maya Brooks", h: "mayabrooks", t: "I spent 6 months building a product nobody wanted.\n\n0 paying customers. $4,200 spent.\n\n5 things I'll never do again:", v: 204000, l: 3600, r: 410, re: 300 },
+    why: "People relate to honest failures and want the lessons. Humblebrags get eye-rolls instead of engagement." },
+  { tag: "Polls", win: "a",
+    a: { n: "Gabe Torres", h: "gabebuilds", t: "Which should I build next?", m: { type: "poll", opts: ["A browser extension that hides post metrics", "A daily typing game", "A budget app that roasts you"] }, v: 47000, l: 310, r: 22, re: 140 },
+    b: { n: "Ellie Ward", h: "ellieward", t: "Thinking about what to build next. Lots of ideas!", v: 2200, l: 11, r: 0, re: 4 },
+    why: "A poll gives people a one-tap way to take part, and a fun list of options gets people replying with their own ideas." },
+  { tag: "Say it in one line", win: "b",
+    a: { n: "Nimbus", h: "nimbus_hq", t: "Introducing Nimbus: an AI-native, composable, end-to-end orchestration layer for modern async workflows.", v: 3800, l: 29, r: 3, re: 5 },
+    b: { n: "Rafael Costa", h: "rafacosta", t: "I made a website that tells you if your meeting could have been an email.\n\nPaste the agenda. Get a verdict.", m: { type: "video", dur: "0:17", cap: "Agenda pasted → “This is an email.”" }, v: 276000, l: 6100, r: 1200, re: 420 },
+    why: "If people can't explain your project in one sentence, they won't share it. Plain words and a clear benefit beat jargon." },
+  { tag: "A take people can argue with", win: "a",
+    a: { n: "Zoe Hart", h: "zoehart", t: "Unpopular opinion: most side projects fail because they launch once and never talk about it again.\n\nYou don't launch once. You launch every week.", v: 118000, l: 2300, r: 290, re: 410 },
+    b: { n: "Growth Tips Daily", h: "growthtipsdaily", t: "Some thoughts on marketing for developers", m: { type: "image", cap: "Stock photo of a laptop and coffee" }, v: 4600, l: 33, r: 2, re: 3 },
+    why: "A clear opinion people can agree or argue with gets replies. A stock photo adds nothing, so media alone doesn't save a weak post." },
+  { tag: "Relatable humor", win: "a",
+    a: { n: "Dana Kim", h: "danakimdev", t: "Every Friday deploy:", m: { type: "image", cap: "Meme: “It works on my machine.” / “Then we'll ship your machine.”" }, v: 162000, l: 4800, r: 690, re: 120 },
+    b: { n: "BestPractice Bot", h: "bestpracticebot", t: "Reminder: always test your code in staging before deploying to production. Best practices matter! ✅", v: 3100, l: 26, r: 2, re: 1 },
+    why: "Relatable humor gets reposted. Generic advice everyone already knows gives people no reason to engage." },
+  { tag: "Reply to your replies", win: "b",
+    a: { n: "Chris Novak", h: "chrisnovak", t: "Launched my recipe app today! Tell me what you think 👇", m: { type: "video", dur: "0:20", cap: "Fridge photo → three recipes" }, note: "Author replied to 0 of 31 comments", v: 9800, l: 140, r: 8, re: 31 },
+    b: { n: "Ruth Ade", h: "ruthade", t: "Launched my recipe app today! Tell me what you think 👇", m: { type: "video", dur: "0:20", cap: "Fridge photo → three recipes" }, note: "Author replied to 46 of 52 comments", v: 61000, l: 780, r: 49, re: 140 },
+    why: "Almost the same post. When the author replies to people, those back-and-forth conversations are one of the strongest signals, so the post keeps getting shown." },
+  { tag: "Make it easy to read", win: "b",
+    a: { n: "Paul Grimes", h: "paulgrimes", t: "So I wanted to share how I got my first thousand users without spending any money, basically I started by posting about the problem and not the product and then I found communities where people talked about it and I answered questions there for a few weeks and eventually people started asking what I was building and then I launched and it kind of snowballed from there honestly.", v: 2900, l: 18, r: 1, re: 2 },
+    b: { n: "Iris Wong", h: "iriswong", t: "How I got my first 1,000 users with $0:\n\n1/ I didn't post about the product. I posted about the problem.\n\n🧵", v: 97000, l: 1500, r: 260, re: 70 },
+    why: "Short lines and a numbered thread are easy to read on a phone. A wall of text gets skipped." },
+  { tag: "Real proof", win: "b",
+    a: { n: "Greg Lowe", h: "greglowe", t: "My app is really good, you should try it.", v: 1100, l: 4, r: 0, re: 2 },
+    b: { n: "Amara Obi", h: "amaraobi", t: "A stranger emailed me this today and I had to step away from my desk for a minute.", m: { type: "image", cap: "Email: “Your app helped me finally pass my exam.”" }, v: 88000, l: 2900, r: 140, re: 110 },
+    why: "A real reaction from a user is emotional proof. Telling people your app is good isn't." },
+  { tag: "Turn readers into players", win: "a",
+    a: { n: "Felix Braun", h: "felixbraun", t: "Can you find the bug? 🐛", m: { type: "image", cap: "8 lines of JavaScript" }, v: 134000, l: 1300, r: 110, re: 980 },
+    b: { n: "Sara Lund", h: "saralund", t: "Here's a code snippet from my project.", m: { type: "image", cap: "8 lines of JavaScript" }, v: 3500, l: 20, r: 0, re: 2 },
+    why: "A challenge turns readers into players, and everyone wants to post their answer in the replies." },
+  { tag: "Get to the wow fast", win: "b",
+    a: { n: "Omar Haddad", h: "omarhaddad", t: "My full product walkthrough. Grab a coffee ☕", m: { type: "video", dur: "4:32", cap: "Complete walkthrough, settings page first" }, v: 12000, l: 90, r: 7, re: 10 },
+    b: { n: "Lucy Zhang", h: "lucyzhang", t: "The one feature that makes people say “wait, what?”", m: { type: "video", dur: "0:18", cap: "Sketch on a napkin → working web page" }, v: 103000, l: 1700, r: 230, re: 95 },
+    why: "In a feed, a short clip that gets to the wow moment fast is watched to the end. A long walkthrough loses most people in the first seconds." },
+  { tag: "Milestones need a story", win: "b",
+    a: { n: "Jake Ross", h: "jakeross", t: "100 followers! Thank you!", v: 1900, l: 31, r: 0, re: 9 },
+    b: { n: "Mei Lin", h: "meilinbuilds", t: "6 months ago I was too scared to post anything.\n\nToday a project I built in public crossed 10,000 users.\n\nIf you're on the fence about sharing your work, this is your sign.", v: 156000, l: 4300, r: 390, re: 280 },
+    why: "A milestone with an emotional arc and a message for the reader travels. A bare thank-you mostly reaches people who already follow you." },
+  { tag: "Fill in the blank", win: "a",
+    a: { n: "Nate Fisher", h: "natefisher", t: "Finish this sentence:\n\n“You know you're a developer when…”", v: 81000, l: 640, r: 40, re: 1500 },
+    b: { n: "Olga Petrova", h: "olgapetrova", t: "Developers are funny people.", v: 2000, l: 8, r: 0, re: 1 },
+    why: "Fill-in-the-blank posts are effortless to reply to, and every reply is a strong signal." },
+  { tag: "Original data", win: "a",
+    a: { n: "Ken Mori", h: "kenmori", t: "I tested 5 AI coding tools on the same task.\n\nTime to a working app:", m: { type: "image", cap: "Bar chart: 5 tools, 12 to 47 minutes" }, v: 231000, l: 3300, r: 610, re: 520 },
+    b: { n: "Tess Doyle", h: "tessdoyle", t: "AI coding tools are pretty cool these days", v: 2700, l: 17, r: 0, re: 4 },
+    why: "Original data is worth sharing and arguing about. A vague opinion gives readers nothing new." },
+];
+
+// ---- Helpers ----
+const $ = (s) => document.querySelector(s);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const fmt = (n) => n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M" : n >= 1e4 ? Math.round(n / 1e3) + "K" : n >= 1e3 ? (n / 1e3).toFixed(1).replace(/\.0$/, "") + "K" : String(n);
+const eng = (p) => p.l + p.r + p.re;
+const COLORS = ["#e4572e", "#2e86ab", "#7b2cbf", "#1f9d6b", "#d4a017", "#c2185b", "#3949ab", "#00897b"];
+const colorFor = (h) => COLORS[[...h].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
+const initials = (n) => n.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("gte:" + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("gte:" + k, JSON.stringify(v)); } catch {} },
+};
+function mulberry32(a) { return function () { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function shuffle(arr, rnd) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function todayKey() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
+function dailyNumber() { return Math.max(1, Math.floor((new Date(todayKey()) - new Date(LAUNCH_DATE)) / 864e5) + 1); }
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 1800); }
+
+// ---- State ----
+let S = null;
+
+function newGame(mode) {
+  const seed = mode === "daily" ? [...todayKey()].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) : (Math.random() * 1e9) | 0;
+  const rnd = mulberry32(seed);
+  const rounds = shuffle(PAIRS, rnd).slice(0, ROUNDS).map((p) => {
+    const swap = rnd() < 0.5;
+    return { left: swap ? p.b : p.a, right: swap ? p.a : p.b, winSide: (p.win === "a") !== swap ? "left" : "right", tag: p.tag, why: p.why };
+  });
+  S = { mode, rounds, i: 0, results: [], streak: 0, bestStreak: 0, answered: false };
+  renderRound();
+}
+
+function renderHud() {
+  const hud = $("#hud"); hud.innerHTML = "";
+  if (!S || S.done) {
+    const best = store.get("best", null);
+    if (best != null) { const c = el("span", "chip"); c.append("Best ", el("b", null, `${best}/${ROUNDS}`)); hud.append(c); }
+    return;
+  }
+  const score = S.results.filter(Boolean).length;
+  const c1 = el("span", "chip"); c1.append(S.mode === "daily" ? `Daily #${dailyNumber()}` : "Practice"); hud.append(c1);
+  const c2 = el("span", "chip"); c2.append("Score ", el("b", null, String(score))); hud.append(c2);
+  if (S.streak >= 2) { const c3 = el("span", "chip"); c3.append("🔥 ", el("b", null, String(S.streak))); hud.append(c3); }
+}
+
+function renderIntro() {
+  S = null; renderHud();
+  const app = $("#app"); app.innerHTML = "";
+  const hero = el("section", "hero");
+  const h1 = el("h1"); h1.append("Two posts.", document.createElement("br"), "One ", el("span", null, "blew up."));
+  hero.append(h1, el("p", null, "Pick the post you think got more engagement. Each round shows you why it won, so you learn how the feed actually ranks things."));
+  const btns = el("div", "btns");
+  const daily = store.get("daily:" + todayKey(), null);
+  const bDaily = el("button", "btn primary", daily ? `See today's result (${daily.score}/${ROUNDS})` : `Play Daily #${dailyNumber()}`);
+  bDaily.onclick = () => daily ? renderEnd(daily) : newGame("daily");
+  const bPractice = el("button", "btn ghost", "Practice mode");
+  bPractice.onclick = () => newGame("practice");
+  btns.append(bDaily, bPractice);
+  hero.append(btns);
+  const how = el("div", "how");
+  [["10 rounds", "Same daily set for everyone, so you can compare scores."], ["Learn why", "Each answer explains the ranking signal behind it."], ["Share your grid", "Post your 🟩🟥 result and challenge friends."]].forEach(([b, t]) => { const d = el("div"); d.append(el("b", null, b), t); how.append(d); });
+  app.append(hero, how);
+}
+
+function postCard(p, side, idx) {
+  const card = el("button", "post pickable");
+  card.type = "button";
+  card.dataset.side = side;
+  card.setAttribute("aria-label", `Pick post ${idx} by ${p.n}`);
+  card.append(el("span", "badge w", "Winner"), el("span", "badge p", "Your pick"), el("span", "key", String(idx)));
+  const au = el("div", "author");
+  const av = el("div", "avatar", initials(p.n)); av.style.background = colorFor(p.h);
+  const who = el("div"); who.append(el("div", "name", p.n), el("div", "handle", "@" + p.h));
+  au.append(av, who);
+  card.append(au, el("div", "body", p.t));
+  if (p.m) {
+    const m = p.m;
+    if (m.type === "video") { const d = el("div", "media video"); const inner = el("div"); inner.append(el("div", "play"), el("div", "cap", m.cap)); d.append(inner, el("span", "dur", m.dur)); card.append(d); }
+    else if (m.type === "image") { const d = el("div", "media image"); d.append(el("div", "cap", "🖼  " + m.cap)); card.append(d); }
+    else if (m.type === "link") { const d = el("div", "media link"); d.append(el("div", "dom", m.dom), el("div", "ttl", m.ttl)); card.append(d); }
+    else if (m.type === "poll") { const d = el("div", "media poll"); m.opts.forEach((o) => d.append(el("span", null, o))); card.append(d); }
+  }
+  if (p.note) card.append(el("div", "note", "💬 " + p.note));
+  const stats = el("div", "stats");
+  const row = el("div", "statrow");
+  [["Views", p.v], ["Replies", p.re], ["Reposts", p.r], ["Likes", p.l]].forEach(([k, v]) => { const d = el("div"); const b = el("b", null, "0"); b.dataset.to = v; d.append(b, k); row.append(d); });
+  const e = el("div", "eng");
+  const lbl = el("div", "lbl"); const eb = el("b", null, "0"); eb.dataset.to = eng(p); lbl.append(el("span", null, "Engagement"), eb);
+  const bar = el("div", "bar"); bar.append(el("i"));
+  e.append(lbl, bar);
+  stats.append(row, e);
+  card.append(stats);
+  card.onclick = () => pick(side);
+  return card;
+}
+
+function renderRound() {
+  S.answered = false; renderHud();
+  const r = S.rounds[S.i];
+  const app = $("#app"); app.innerHTML = "";
+  const prog = el("div", "progress"); const pi = el("i"); pi.style.width = (S.i / ROUNDS) * 100 + "%"; prog.append(pi);
+  const prompt = el("div", "prompt");
+  prompt.append(el("h2", null, "Which post got more engagement?"), el("p", null, `Round ${S.i + 1} of ${ROUNDS} · tap a post or press 1 / 2`));
+  const pair = el("div", "pair"); pair.id = "pair";
+  pair.append(postCard(r.left, "left", 1), el("div", "vs", "vs"), postCard(r.right, "right", 2));
+  const lesson = el("div", "lesson"); lesson.id = "lesson";
+  app.append(prog, prompt, pair, lesson);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function countUp(node) {
+  const to = +node.dataset.to, start = performance.now(), dur = 900;
+  const tick = (now) => { const k = Math.min(1, (now - start) / dur); const e = 1 - Math.pow(1 - k, 3); node.textContent = fmt(Math.round(to * e)); if (k < 1) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
+
+function pick(side) {
+  if (S.answered) return;
+  S.answered = true;
+  const r = S.rounds[S.i];
+  const ok = side === r.winSide;
+  S.results.push(ok);
+  S.streak = ok ? S.streak + 1 : 0;
+  S.bestStreak = Math.max(S.bestStreak, S.streak);
+  const max = Math.max(eng(r.left), eng(r.right));
+  document.querySelectorAll(".post").forEach((card) => {
+    const s = card.dataset.side, p = s === "left" ? r.left : r.right;
+    card.classList.remove("pickable"); card.classList.add("revealed"); card.disabled = false; card.onclick = null; card.tabIndex = -1;
+    if (s === r.winSide) card.classList.add("winner");
+    if (s === side) card.classList.add("picked", ok ? "right" : "wrong");
+    card.querySelectorAll("[data-to]").forEach(countUp);
+    requestAnimationFrame(() => requestAnimationFrame(() => { card.querySelector(".bar i").style.width = (eng(p) / max) * 100 + "%"; }));
+  });
+  const win = r.winSide === "left" ? r.left : r.right, lose = r.winSide === "left" ? r.right : r.left;
+  const ratio = Math.round(eng(win) / Math.max(1, eng(lose)));
+  const lesson = $("#lesson");
+  lesson.innerHTML = "";
+  lesson.append(el("div", "verdict " + (ok ? "ok" : "no"), ok ? (S.streak >= 3 ? `Correct, ${S.streak} in a row 🔥` : "Correct!") : "Not this time"));
+  lesson.append(el("div", "hint", `The winner got about ${ratio}× more engagement.`));
+  lesson.append(el("div", "tag", r.tag), el("p", null, r.why));
+  const row = el("div", "row");
+  row.append(el("span", "hint", "Press Enter to continue"));
+  const next = el("button", "btn primary", S.i + 1 < ROUNDS ? "Next round →" : "See results");
+  next.onclick = advance;
+  row.append(next);
+  lesson.append(row);
+  lesson.classList.add("show");
+  renderHud();
+  setTimeout(() => { lesson.scrollIntoView({ behavior: "smooth", block: "nearest" }); next.focus({ preventScroll: true }); }, 350);
+}
+
+function advance() {
+  if (!S || !S.answered) return;
+  S.i++;
+  if (S.i < ROUNDS) return renderRound();
+  const result = { mode: S.mode, score: S.results.filter(Boolean).length, results: S.results, bestStreak: S.bestStreak, day: dailyNumber(), tags: S.rounds.map((r) => r.tag) };
+  if (S.mode === "daily") store.set("daily:" + todayKey(), result);
+  const best = store.get("best", 0);
+  if (result.score > best) store.set("best", result.score);
+  renderEnd(result);
+}
+
+function rankFor(score) {
+  if (score === 10) return ["Algorithm whisperer", "You could run the feed yourself."];
+  if (score >= 8) return ["Viral strategist", "You know what makes people stop scrolling."];
+  if (score >= 6) return ["Rising creator", "Solid instincts, a few blind spots."];
+  if (score >= 4) return ["Casual poster", "You'll get there. Read the lessons below."];
+  return ["Posting into the void", "Good news: every lesson below is easy to fix."];
+}
+
+function shareText(res) {
+  const grid = res.results.map((x) => (x ? "🟩" : "🟥")).join("");
+  const title = res.mode === "daily" ? `Guess the Engagement #${res.day}` : "Guess the Engagement";
+  let t = `${title}\n${grid}\n${res.score}/${ROUNDS}`;
+  if (res.bestStreak >= 3) t += ` · 🔥${res.bestStreak} streak`;
+  t += "\n\nCan you beat me?";
+  if (/^https?:/.test(location.href)) t += "\n" + location.origin + location.pathname;
+  if (CREATOR_HANDLE) t += `\nby @${CREATOR_HANDLE}`;
+  return t;
+}
+
+function renderEnd(res) {
+  S = { done: true }; renderHud();
+  const app = $("#app"); app.innerHTML = "";
+  const end = el("section", "end");
+  const big = el("div", "big"); big.append(String(res.score), el("small", null, `/${ROUNDS}`));
+  const [rank, sub] = rankFor(res.score);
+  end.append(big, el("div", "rank", rank), el("p", "sub", sub), el("div", "grid", res.results.map((x) => (x ? "🟩" : "🟥")).join("")));
+  const btns = el("div", "btns");
+  const bCopy = el("button", "btn primary", "Copy result");
+  bCopy.onclick = async () => { try { await navigator.clipboard.writeText(shareText(res)); toast("Copied! Paste it anywhere."); } catch { toast("Couldn't copy. Try the share button."); } };
+  const bShare = el("button", "btn ghost", "Share on X");
+  bShare.onclick = () => window.open("https://twitter.com/intent/tweet?text=" + encodeURIComponent(shareText(res)), "_blank", "noopener");
+  const bAgain = el("button", "btn ghost", "Practice mode");
+  bAgain.onclick = () => newGame("practice");
+  const bHome = el("button", "btn ghost", "Home");
+  bHome.onclick = renderIntro;
+  btns.append(bCopy, bShare, bAgain, bHome);
+  end.append(btns);
+  if (res.mode === "daily") end.append(el("p", "sub", "New daily set at midnight."));
+  const missed = res.tags.filter((_, i) => !res.results[i]);
+  const ls = el("div", "lessons");
+  ls.append(el("h3", null, missed.length ? "Lessons to remember" : "Perfect round. You knew all of these:"));
+  const ul = el("ul");
+  (missed.length ? missed : res.tags).forEach((t) => { const p = PAIRS.find((x) => x.tag === t); const li = el("li"); li.append(el("b", null, t + ": "), p ? p.why : ""); ul.append(li); });
+  ls.append(ul);
+  end.append(ls);
+  app.append(end);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+document.addEventListener("keydown", (e) => {
+  if (!S || S.done || !S.rounds) return;
+  if (!S.answered && (e.key === "1" || e.key === "ArrowLeft")) pick("left");
+  else if (!S.answered && (e.key === "2" || e.key === "ArrowRight")) pick("right");
+  else if (S.answered && e.key === "Enter" && document.activeElement?.tagName !== "BUTTON") advance();
+});
+
+if (CREATOR_HANDLE) $("#credit").textContent = ` · Made by @${CREATOR_HANDLE}`;
+renderIntro();
+</script>
+</body>
+</html>
